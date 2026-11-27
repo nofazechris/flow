@@ -1,0 +1,36 @@
+{
+  "deployer": "0x5b0B5Ca9AB21966cD81A5ef3CA7f79C6CB0e9f54",
+  "steps": {
+    "vault": {
+      "tx": "0x7c790193d600293cfd5c2a39f6f5f9181f9ce3067b96dc38f3f19480c70c21ce",
+      "block": "64246509",
+      "address": "0xc9be1e82398bdcbfaa99b2a6a10ed4da441497ee"
+    },
+    "reactive": {
+      "tx": "0xb451b53cf6a319a8c506f7663fe31313c210a14dcd828618662398a904d8d82b",
+      "block": "9366062",
+      "address": "0xb73c2258cc76157e5de535c0e7ed5549a6eb0a62"
+    },
+    "controller": {
+      "tx": "0xd9d4dbe920565760284a0fca6bb412a6a7e1a31b5d5b6776bd879e20eb6590c5",
+      "block": "64247717",
+      "address": "0x7cb6d30e16debd6357672a4f1328416ffce2ec5b"
+    },
+    "setController": {
+      "tx": "0x0a39097b26dbd58e82ff64885c2824c6159f7497bc50416d2c9bbda0c138b3ab",
+      "block": "9366065"
+    },
+    "setCallbackController": {
+      "tx": "0xa9918111886170e13c5fb83c4c392bf1de42d368db2eba7df0cf3e5eafca2db6",
+      "block": "64247735"
+    },
+    "fundReactive": {
+      "tx": "0xbbc36ddba4306e620de56bc2fc422a8e0b31616e0a8d5a0af65d0dee5d99d968",
+      "block": "9366068"
+    },
+    "fundCallback": {
+      "tx": "0x440c5596fd8dafae5d6d3da54fa6f179e972c2877ff0eb81d712531f96f634ad",
+      "block": "64247751"
+    }
+  }
+}

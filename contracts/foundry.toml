@@ -1,0 +1,19 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+solc = "0.8.30"
+# Conservative target: avoids Cancun-only opcodes until both chains are confirmed on-chain.
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 200
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "@reactive/=lib/reactive-lib-omni/",
+  "forge-std/=lib/forge-std/src/",
+]
+
+[fuzz]
+runs = 512

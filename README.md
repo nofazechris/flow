@@ -1,0 +1,333 @@
+# FLOW — Autonomous Cashflow Engine
+
+**Your money has a job. Make sure it gets done.**
+
+FLOW is a shared USDC vault where each wallet keeps its own account. You set a protected reserve and approve what
+you owe, once or repeating. FLOW then pays by itself, in priority order, as soon as a payment is due and the money
+allows. [Reactive Network](https://reactive.network) watches the vault, keeps time and requests each payment
+on-chain, so no server or bot holds a key or decides who gets paid.
+
+Reactive Omni Buildathon 2026 · track **Set It and Forget It** · Base Sepolia + Reactive Lasna (testnets only)
+
+## Status
+
+| | |
+|---|---|
+| Contracts | Many users and repeating payments; 62 local Foundry tests pass, including 2 fuzz tests |
+| Web app | Landing page and dashboard built; checked on a local chain with a stand-in for Reactive |
+| Testnet deployment of this version | **Not deployed yet** |
+| Testnet evidence | From the [first, single-owner version](#first-version-single-owner) only |
+| Hosted app and demo video | Not published yet |
+
+The local tests replace Reactive Network with a stand-in. They show how the contracts behave together; they are
+**not** proof of Reactive execution.
+
+## The problem
+
+Anyone who pays suppliers, contractors or bills from money that arrives irregularly has to keep checking: *has
+enough come in, is anything due, who should be paid first, and will paying them eat into what I must keep?* FLOW
+turns those answers into rules that a contract enforces:
+
+1. Keep at least this much in my account (the **protected reserve**).
+2. Pay only obligations I have **approved**, to the recipients and amounts I set.
+3. Pay one time or **repeating**, from the date I choose.
+4. Pay the **highest-priority obligation that is due and fits** above the reserve.
+5. **Defer** whatever does not fit and try again when something changes. Never pay part of an amount.
+
+### Example
+
+| Step | Account balance | What happens |
+|---|---|---|
+| Start: reserve $300, supplier A $250 (high), contractor B $180 (medium) | $100 | Both deferred |
+| Deposit $450 | $550 | A is paid → $300. B would break the reserve, so it waits |
+| Deposit $200 | $500 | B is paid → **$320** |
+
+This scenario is a contract test (`test_canonicalScenario`).
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Vault as FlowVault (Base Sepolia)
+    participant Reactive as FlowReactive (Reactive Lasna)
+    participant Proxy as Reactive callback proxy (Base Sepolia)
+    participant Controller as FlowCallbackController (Base Sepolia)
+
+    User->>Vault: approve an obligation, deposit USDC
+    Vault-->>Reactive: events (with the account's new balance)
+    Note over Reactive: for later due dates, listen to Reactive's timer
+    Reactive->>Reactive: pick the account's next obligation that is due and fits
+    Reactive->>Proxy: request callback
+    Proxy->>Controller: settle(reactive contract, obligation id)
+    Controller->>Vault: executeObligation(id)
+    Vault->>Vault: re-check every rule
+    Vault-->>Reactive: PaymentExecuted event, which starts the next evaluation
+```
+
+| Contract | Chain | Role |
+|---|---|---|
+| [`FlowVault`](contracts/src/FlowVault.sol) | Base Sepolia | Holds everyone's USDC in separate accounts, with their reserves and obligations. The only contract that moves funds |
+| [`FlowReactive`](contracts/src/reactive/FlowReactive.sol) | Reactive Lasna | Mirrors every account from the vault's events, keeps time, chooses the next obligation, requests settlement |
+| [`FlowCallbackController`](contracts/src/FlowCallbackController.sol) | Base Sepolia | Authenticates the callback and asks the vault to settle. Has no authority over funds |
+
+One deployment serves every user. There is nothing for a user to deploy: they connect a wallet and use it.
+
+### What Reactive does here
+
+Reactive is the part that makes FLOW "set and forget". `FlowReactive` is built for Reactive **Omni**
+([`reactive-lib-omni`](https://github.com/Reactive-Network/reactive-lib-omni)):
+
+- **Subscribes** to eight vault events (`Deposited`, `Withdrawn`, `ReserveUpdated`, `ObligationApproved`,
+  `ObligationCancelled`, `PaymentExecuted`, `AutomationPaused`, `EvaluationRequested`) and to the controller's
+  `SettlementRejected`. One set of subscriptions covers every account.
+- **Decides** on the Reactive chain which obligation of an account is next. Vault events carry the balance,
+  because a reactive contract cannot read Base state.
+- **Keeps time.** For a future or repeating payment it subscribes to Reactive's timer events while something is
+  waiting, and unsubscribes when nothing is. It chooses the slowest timer (every 10,000, 1,000 or 100 blocks)
+  that still ticks before the next due date, so that waiting costs little.
+- **Calls back** with `requestCallbackV_1_0`, with at most one request outstanding per account, so one person's
+  payments happen in order and nobody else waits for them. Each `PaymentExecuted` event triggers the next
+  evaluation, so one deposit can settle several.
+- **Leaves a trail:** `Evaluated(account, originTxHash, selectedId, availableCapital, deferredCount)` links every
+  vault transaction, or timer tick, to the Reactive transaction that processed it.
+
+## Safety rules
+
+The vault does not trust the automation. `executeObligation` reverts unless **all** of these hold:
+
+- the caller is the configured callback controller;
+- the account has not paused automation;
+- the obligation is approved, not cancelled and, if one time, not already paid;
+- the payment is due;
+- the account's balance after payment is still at or above its protected reserve;
+- it is the obligation the vault itself computes as next for that account.
+
+The controller adds two checks of its own: the caller must be Reactive's callback proxy, and the sender the proxy
+reports must be this deployment's `FlowReactive`. A payment the vault refuses is logged as `SettlementRejected`
+and moves no money.
+
+**Accounts are separate.** Only you can create, approve or cancel your obligations, change your reserve, pause, or
+withdraw, and you can withdraw only what is neither reserved nor committed to approved obligations. Others can pay
+money *into* your account (`depositFor`) but cannot take it out. Whoever deploys the contracts can do one thing,
+once: name the callback controller. They cannot move anyone's money.
+
+If an update is lost, `requestEvaluation()` resyncs your account. A request left unanswered for more than 300
+Reactive blocks can also be sent again when the next event arrives.
+
+### Known limitations
+
+- These contracts are **not audited**. Use testnets only.
+- The deployer pays Reactive's fees for everyone. If that deposit runs out, payments stop until it is topped up
+  (`npm run deploy -- topup`). Nothing limits how much automation one user can consume.
+- Timed payments are requested up to about two minutes after they fall due, and longer if several accounts fall
+  due together: each timer tick serves one account.
+- The timer watches at most 40 waiting obligations across all users. Beyond that, a due payment is made at the
+  account's next event, such as a deposit.
+- A repeating obligation owes every period. After a gap, the missed payments settle one after another.
+- Waiting costs timer fees, so very short repeat periods use the deposit quickly.
+- At most 20 obligations can be approved per account.
+- A smaller, lower-priority obligation can be paid while a larger, higher-priority one waits for funds.
+- If paying the next obligation always fails (for example a recipient blocked by the token), the ones behind it
+  wait until it is cancelled.
+- USDC transferred straight to the vault, without `deposit` or `depositFor`, is not credited and cannot be
+  recovered.
+- There is no backend yet: the web app reads both chains directly through public RPC endpoints.
+
+## Evidence
+
+### This version
+
+Not deployed yet.
+
+| Item | Chain | Address or transaction hash |
+|---|---|---|
+| FlowVault | Base Sepolia | Pending |
+| FlowCallbackController | Base Sepolia | Pending |
+| FlowReactive | Reactive Lasna | Pending |
+| Origin transaction (deposit) | Base Sepolia | Pending |
+| Reactive transaction | Reactive Lasna | Pending |
+| Callback transaction (settlement) | Base Sepolia | Pending |
+| Timer-triggered repeating payment | Both | Pending |
+
+### First version (single owner)
+
+An earlier version with one vault per owner and one-time payments was deployed and run on 27 November 2026. A
+20 USDC deposit confirmed at 13:14:26 UTC, FlowReactive requested the settlement of a 0.10 USDC obligation, and
+the vault paid it at 13:14:28 UTC through Reactive's callback proxy. The recipient was the owner's own wallet.
+These addresses do **not** run the code in `contracts/src` today.
+
+| Item | Chain | Address or transaction hash |
+|---|---|---|
+| FlowVault | Base Sepolia | [`0xc9be1e82398bdcbfaa99b2a6a10ed4da441497ee`](https://sepolia.basescan.org/address/0xc9be1e82398bdcbfaa99b2a6a10ed4da441497ee) |
+| FlowCallbackController | Base Sepolia | [`0x7cb6d30e16debd6357672a4f1328416ffce2ec5b`](https://sepolia.basescan.org/address/0x7cb6d30e16debd6357672a4f1328416ffce2ec5b) |
+| FlowReactive | Reactive Lasna | `0xb73c2258cc76157e5de535c0e7ed5549a6eb0a62` |
+| Origin transaction (deposit) | Base Sepolia | [`0x1b29d995c8bcc43ee7d9f3913ddd51fba794469524e944c2c089401f4b06f661`](https://sepolia.basescan.org/tx/0x1b29d995c8bcc43ee7d9f3913ddd51fba794469524e944c2c089401f4b06f661) |
+| Reactive transaction | Reactive Lasna | `0xc864bfb345211334984f2863de90ff3451877a691774417d467bfe5d2175c4e8` |
+| Callback transaction (settlement) | Base Sepolia | [`0x05564d7e188eea0ae9aec4edd37ca046da743f10d99705e4ee51199df5d3b2ed`](https://sepolia.basescan.org/tx/0x05564d7e188eea0ae9aec4edd37ca046da743f10d99705e4ee51199df5d3b2ed) |
+
+## Run it
+
+### Requirements
+
+- Node.js 24 (tested with 24.15)
+- [Foundry](https://getfoundry.sh) (tested with 1.8.3)
+- Git
+
+### Get the code and test the contracts
+
+```bash
+git clone --recurse-submodules https://github.com/nofazechris/flow.git flow
+cd flow/contracts
+forge build
+forge test
+```
+
+Build the contracts before running the local chain or the deploy script: both read the compiled files.
+
+### Web app
+
+```bash
+cd ../web
+npm install
+npm run dev
+```
+
+Open http://localhost:5180. The landing page is at `/` and the dashboard at `/app`, which first asks you to
+connect a browser wallet such as MetaMask, Phantom or Rabby. Until contract addresses are configured, you can
+open every dashboard page, but a banner says no vault is deployed, figures read zero and nothing can be sent.
+
+### Try the dashboard on a local chain
+
+This needs no testnet funds. In one terminal, inside `web`:
+
+```bash
+npm run chain
+```
+
+In a second terminal, inside `web`:
+
+```bash
+npm run dev:local
+```
+
+The first command starts Anvil, deploys the vault with a test token and creates the example's starting state for
+Anvil's first development account. To see that account, connect a wallet to `http://127.0.0.1:8545` (chain ID
+31337) with that account, whose key Anvil publishes for local use only. Never send real funds to it.
+
+Reactive Network does not exist on a local chain, so nothing is paid automatically. To stand in for the
+callback, deposit enough in the app, then call the vault from Anvil's second account, using the vault address
+printed by `npm run chain` and the obligation id:
+
+```bash
+cast send <vault-address> "executeObligation(uint256)" 1 --from 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 --unlocked --rpc-url http://127.0.0.1:8545
+```
+
+## Deploy to the testnets
+
+Use a **new wallet that holds only test funds**.
+
+1. From the repository root, create your settings file and put the test wallet's private key after
+   `DEPLOYER_PRIVATE_KEY=`. Git ignores `.env`; never commit it or share it.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Get Base Sepolia ETH ([faucet list](https://docs.base.org/chain/network-faucets)) and test USDC
+   ([Circle faucet](https://faucet.circle.com)).
+
+3. From `web`, check what is still missing. This only reads balances:
+
+   ```bash
+   npm run deploy -- check
+   ```
+
+4. Swap some test ETH for the Reactive test token (lREACT):
+
+   ```bash
+   npm run deploy -- faucet
+   ```
+
+5. Deploy, link and fund the three contracts:
+
+   ```bash
+   npm run deploy
+   ```
+
+6. Open the dashboard against the deployment:
+
+   ```bash
+   npm run dev:testnet
+   ```
+
+Commands that send transactions ask you to type `yes` first. The script refuses any chain other than Base Sepolia
+(84532) and Reactive Lasna (5318007), never prints the key, and records progress in
+`deployments/base-sepolia-v2.json`, so an interrupted run can be started again. With the default amounts it expects
+roughly 0.062 Base Sepolia ETH, including the swap; these are estimates. The amounts can be changed in `.env` with
+`FAUCET_CONVERT_ETH`, `REACTIVE_CONTRACT_BALANCE`, `REACTIVE_DEPOSIT` and `CALLBACK_DEPOSIT_ETH`.
+
+### Keeping it running
+
+```bash
+npm run deploy -- funds        # what is left for reactions and callbacks
+npm run deploy -- topup 0.5    # add lREACT to the automation's deposit
+```
+
+### Run the example on testnet
+
+Circle's faucet is rate limited, so run the example at **1/100 scale**, which needs 7.50 USDC in total.
+
+1. Set the reserve to 3.00 and deposit 1.00.
+2. Create and approve A (2.50, high) and B (1.80, medium).
+3. Deposit 4.50. A should be paid.
+4. Deposit 2.00. B should be paid, leaving 3.20.
+5. For a repeating payment, create one with a small amount that repeats every 5 minutes, watch it pay twice, then
+   cancel it.
+6. Record the transaction hashes in [Evidence](#evidence).
+
+### Network settings
+
+| Setting | Value |
+|---|---|
+| Base Sepolia callback proxy | `0x476F44b11F5C942c58f4c8E3d0300E5710743585` |
+| Base Sepolia USDC | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
+| Reactive Lasna RPC | `https://lasna-rpc.rnk.dev/` |
+| Reactive system contract | `0x8888888888888888888888888888888888888888` |
+| Reactive timer events | `0x0000000000000000000000000000000000fffFfF` |
+
+Sources: [Reactive documentation](https://dev.reactive.network) and
+[Circle](https://developers.circle.com/stablecoins/usdc-contract-addresses).
+
+### Hosting the web app
+
+The app is a static site. On [Vercel](https://vercel.com), import the repository and set **Root Directory** to
+`web`; `web/vercel.json` already routes `/app` and every path under it. No secrets are needed.
+
+The deploy script writes the public contract addresses to `web/.env.production`. Commit that file, and the next
+build uses them. On another host, run `npm run build`, serve `web/dist`, and send `/app` and the paths under it
+to `index.html`.
+
+## Project layout
+
+```text
+contracts/          Foundry project
+  src/              FlowVault, FlowCallbackController, interfaces
+  src/reactive/     FlowReactive
+  test/             unit, fuzz and end-to-end tests with a local stand-in for Reactive
+web/                Vite, React and TypeScript
+  src/landing/      scroll-driven landing page (three.js)
+  src/dashboard/    sign-in, vault, obligations, automation, activity, reports
+  scripts/          local chain and testnet deployment
+docs/               implementation assessment and design notes
+```
+
+Built with Solidity, OpenZeppelin, Foundry, React, TypeScript, Vite, wagmi, viem and three.js.
+
+AI tools helped write this project. No AI model runs inside it: every payment decision is deterministic Solidity.
+
+## License
+
+FLOW is released under the [MIT License](LICENSE). The libraries in `contracts/lib` are Git submodules and are
+not covered by it: each keeps its own terms. At the pinned commit, the source files of `reactive-lib-omni` are
+marked `UNLICENSED`.

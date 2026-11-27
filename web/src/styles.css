@@ -1,0 +1,14 @@
+/* Global base styles carried over from the approved landing design. */
+html, body { margin: 0; padding: 0; background: #050706; color: #F4F7F4; -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
+*, *::before, *::after { box-sizing: border-box; }
+a { color: #F4F7F4; text-decoration: none; }
+a:hover { color: #27D98A; }
+button { font: inherit; color: inherit; }
+input::placeholder { color: #5f6a63; }
+::selection { background: #27D98A; color: #050706; }
+a:focus-visible, button:focus-visible { outline: 2px solid #27D98A; outline-offset: 3px; border-radius: 6px; }
+@keyframes flowbar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@keyframes flowcue { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-sound-bar] { animation: none !important; }
+}
