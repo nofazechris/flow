@@ -2,13 +2,17 @@
 import { useState, type FormEvent } from 'react';
 import { getAddress, isAddress } from 'viem';
 import { useTx, vaultActions } from './actions';
-import { contracts, networkName } from './config';
+import { contracts, isMainnet, networkName } from './config';
 import { useDashboard, type ModalKind } from './context';
 import { byteLength, dateTime, parseUsd, plainAmount, short, usd } from './format';
 import { available, deriveObligations, priorityValue, repeatLabel, REPEATS, type Priority } from './model';
 import { Modal, Pill, TxProgress } from './ui';
 
-const NotDeployed = () => <div className="note warn">Your vault is not deployed yet, so this cannot be sent.</div>;
+// A bill repeating every few minutes would use up the shared mainnet automation deposit, so it is offered only
+// for testing.
+const repeats = isMainnet ? REPEATS.filter((r) => r.seconds !== 300) : REPEATS;
+
+const NotDeployed = () =><div className="note warn">Your vault is not deployed yet, so this cannot be sent.</div>;
 
 const DeployNotice = () => (useDashboard().deployed ? null : <NotDeployed />);
 
@@ -165,7 +169,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
           <label className="field"><span>Recipient wallet address</span><span className="input mono" style={{ fontSize: 13 }}><input value={form.address} onChange={(e) => set('address')(e.target.value)} placeholder="0x…" spellCheck={false} /></span>{touched && errors.address && <span className="error">{errors.address}</span>}</label>
           <label className="field"><span>Amount (USDC)</span><span className="input mono"><input value={form.amount} onChange={(e) => set('amount')(e.target.value)} inputMode="decimal" placeholder="0" /></span>{touched && errors.amount && <span className="error">{errors.amount}</span>}</label>
           <div className="field"><span>Priority</span><div className="row g8">{(['High', 'Medium', 'Low'] as const).map((p) => (<button key={p} type="button" className="chip grow" style={{ justifyContent: 'center' }} aria-pressed={form.priority === p} onClick={() => set('priority')(p)}>{p}</button>))}</div></div>
-          <label className="field"><span>Repeats</span><span className="input"><select value={form.repeat} onChange={(e) => set('repeat')(e.target.value)}>{REPEATS.map((r) => <option key={r.seconds} value={r.seconds}>{r.label}</option>)}</select></span></label>
+          <label className="field"><span>Repeats</span><span className="input"><select value={form.repeat} onChange={(e) => set('repeat')(e.target.value)}>{repeats.map((r) => <option key={r.seconds} value={r.seconds}>{r.label}</option>)}</select></span></label>
           <div className="field"><span>{interval ? 'First payment' : 'Pay'}</span><div className="row g8">
             <button type="button" className="chip grow" style={{ justifyContent: 'center' }} aria-pressed={form.start === 'now'} onClick={() => set('start')('now')}>As soon as possible</button>
             <button type="button" className="chip grow" style={{ justifyContent: 'center' }} aria-pressed={form.start === 'date'} onClick={() => set('start')('date')}>On a date</button>

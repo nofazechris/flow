@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { mountMiniEngine, type EngineMode } from '../engine/mini';
 import type { TxState } from './actions';
-import { explorerTx } from './config';
+import { explorerTx, network, switchNetwork } from './config';
 import { dateTime, short, usd } from './format';
 import { KIND_ICON, type Activity, type Status } from './model';
 
@@ -17,7 +17,18 @@ export const Pill = ({ status }: { status: Status | 'Confirmed' | 'Rejected' | '
   <span className={`pill ${status.toLowerCase().replace(/ /g, '-')}`}>{status}</span>
 );
 
-export const PageHead = ({ title, sub, children }: { title: string; sub: ReactNode; children?: ReactNode }) => (
+/** Shown wherever mainnet is selected. */
+export const MAINNET_WARNING = 'Mainnet uses real USDC. These contracts are not audited and automation is funded for a limited number of payments, so use only small amounts you can afford to lose.';
+
+export const NetworkSwitch = () => (
+  <div className="chips" role="group" aria-label="Network">
+    {([['mainnet', 'Mainnet'], ['testnet', 'Testnet']] as const).map(([id, label]) => (
+      <button key={id} type="button" className="chip" aria-pressed={network === id} onClick={() => { if (network !== id) switchNetwork(id); }}>{label}</button>
+    ))}
+  </div>
+);
+
+export const PageHead =({ title, sub, children }: { title: string; sub: ReactNode; children?: ReactNode }) => (
   <div className="head">
     <div className="col g6">
       <h2 className="title">{title}</h2>

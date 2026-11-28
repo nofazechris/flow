@@ -10,7 +10,7 @@ import type { Activity, Evaluation, VaultSnapshot } from './model';
 const POLL_MS = 4000;
 /** Public RPC endpoints limit the block range of a single log query: these stay inside each one's limit. */
 const BASE_LOG_RANGE = 40_000n;
-const REACTIVE_LOG_RANGE = 5000n;
+const REACTIVE_LOG_RANGE = 10_000n;
 /** Re-read this many recent blocks each time so a short reorganisation cannot leave stale entries behind. */
 const CONFIRMED_DEPTH = 5n;
 

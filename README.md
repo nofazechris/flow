@@ -142,7 +142,8 @@ Reactive blocks can also be sent again when the next event arrives.
 ### Mainnet
 
 Deployed on 28 November 2026 on Base and Reactive Network mainnet, with real USDC. The source of all three contracts
-is verified on [Sourcify](https://sourcify.dev) (exact match). The web app still runs on the testnet deployment.
+is verified on [Sourcify](https://sourcify.dev) (exact match). The web app opens on this deployment and has a switch to
+the testnet one.
 
 | Contract | Chain | Address |
 |---|---|---|
@@ -267,8 +268,9 @@ npm run dev
 ```
 
 Open http://localhost:5180. The landing page is at `/` and the dashboard at `/app`, which first asks you to
-connect a browser wallet such as MetaMask, Phantom or Rabby. It uses the testnet deployment listed under
-[Evidence](#evidence); no settings are needed.
+connect a browser wallet such as MetaMask, Phantom or Rabby. It opens on the **mainnet** deployment, which uses real
+USDC; a switch (or adding `?network=testnet` to the address) changes to the testnet one. Both are listed under
+[Evidence](#evidence), and no settings are needed.
 
 ### Try the dashboard on a local chain
 
@@ -377,7 +379,7 @@ Sources: [Reactive documentation](https://dev.reactive.network) and
 The app is a static site. On [Vercel](https://vercel.com), import the repository and set **Root Directory** to
 `web`; `web/vercel.json` already routes `/app` and every path under it. No secrets are needed.
 
-The public contract addresses of the current testnet deployment are in
+The public contract addresses of both deployments are in
 [`web/src/dashboard/config.ts`](web/src/dashboard/config.ts), so a build needs no environment variables. After
 deploying your own contracts, change them there. There is no backend or API: the app reads both chains directly.
 On another host, run `npm run build`, serve `web/dist`, and send `/app` and the paths under it to `index.html`.

@@ -5,8 +5,8 @@ import type { Connector } from 'wagmi';
 import { connect, getConnectors, reconnect, watchConnectors } from 'wagmi/actions';
 import { describeError } from '../actions';
 import { wagmiConfig } from '../chain';
-import { chain, networkName } from '../config';
-import { EngineView, Logo } from '../ui';
+import { chain, isLocal, isMainnet, networkName } from '../config';
+import { EngineView, Logo, MAINNET_WARNING, NetworkSwitch } from '../ui';
 
 /** Wallets answer the discovery request almost immediately; this covers slow extension start-up. */
 const DISCOVERY_MS = 400;
@@ -71,6 +71,8 @@ export default function SignIn({ restoring }: { restoring: boolean }) {
           <span className="eyebrow green">{networkName}</span>
           <h1 className="title" style={{ margin: 0 }}>Connect your wallet</h1>
           <p className="muted" style={{ lineHeight: 1.55 }}>You sign every transaction yourself. FLOW never holds your keys.</p>
+          {!isLocal && <NetworkSwitch />}
+          {isMainnet && <div className="note warn">{MAINNET_WARNING}</div>}
           {looking || restoring ? (
             <p className="muted" role="status">Looking for your wallet…</p>
           ) : wallets.length === 0 ? (

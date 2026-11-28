@@ -1,8 +1,9 @@
 import { formatEther } from 'viem';
-import { contracts, networkName, rpcUrl } from '../config';
+import { contracts, isLocal, networkName, rpcUrl } from '../config';
 import { useDashboard } from '../context';
 import { useWalletEth } from '../data';
 import { usd } from '../format';
+import { NetworkSwitch } from '../ui';
 
 const ethText = (wei: bigint) => {
   const [whole, fraction = ''] = formatEther(wei).split('.');
@@ -33,6 +34,7 @@ export function Settings() {
       </div>
       <div className="card" style={{ maxWidth: 760 }}>
         <div className="card-head">Contracts</div>
+        {!isLocal && <div className="row between g12 wrap" style={{ padding: '14px 20px', borderTop: '1px solid var(--line)' }}><span className="muted" style={{ fontSize: 13 }}>Network</span><NetworkSwitch /></div>}
         <div className="kv" style={{ borderTop: '1px solid var(--line)' }}>{rows.map(([k, v]) => [<span key={k}>{k}</span>, <span key={k + 'v'} className="mono" style={{ fontSize: 12 }}>{v}</span>])}</div>
       </div>
     </section>

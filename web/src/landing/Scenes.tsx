@@ -250,7 +250,7 @@ function ScenesImpl() {
                 <a href="/app" aria-label="Get started — open the FLOW app" style={{ display: "flex", alignItems: "center", gap: "10px", height: "56px", padding: "0 28px", borderRadius: "999px", background: "#27D98A", color: "#050706", fontWeight: "500", fontSize: "15px", letterSpacing: ".06em", cursor: "pointer" }}>GET STARTED<span style={{ fontFamily: "'Geist Mono',monospace" }}>→</span></a>
                 <a href="#how-it-works" data-goto="0.2" style={{ display: "flex", alignItems: "center", height: "56px", padding: "0 28px", borderRadius: "999px", border: "1px solid rgba(244,247,244,.22)", fontSize: "15px", whiteSpace: "nowrap", letterSpacing: ".06em" }}>EXPLORE HOW IT WORKS</a>
               </div>
-              <span style={{ fontFamily: "'Geist Mono',monospace", fontSize: "10px", letterSpacing: ".14em", textTransform: "uppercase", color: "#5f6a63" }}>Base Sepolia testnet · Product preview</span>
+              <span style={{ fontFamily: "'Geist Mono',monospace", fontSize: "10px", letterSpacing: ".14em", textTransform: "uppercase", color: "#5f6a63" }}>Base · Product preview</span>
             </div>
             <p data-line="fade" style={{ margin: "6px 0 0", maxWidth: "640px", fontSize: "11px", lineHeight: "1.6", color: "#5f6a63", textShadow: "none" }}>All values shown are an illustrative demonstration, not customer transactions. FLOW enforces the financial constraints you define; it does not guarantee payments. Automation infrastructure by Reactive Network. © 2026 FLOW. <a href="/app" style={{ color: "#929C95", textDecoration: "underline", textUnderlineOffset: "3px" }}>Open the FLOW app →</a></p>
           </section>

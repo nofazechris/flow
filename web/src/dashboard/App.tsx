@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConnection, WagmiProvider } from 'wagmi';
 import { disconnect, switchChain } from 'wagmi/actions';
 import { wagmiConfig } from './chain';
-import { chain, contracts, isLocal, networkName } from './config';
+import { chain, contracts, isLocal, isMainnet, networkName } from './config';
 import { DashboardContext, type Dashboard, type ModalKind } from './context';
 import { useActivity, useReactive, useVault, useWalletUsdc } from './data';
 import { short } from './format';
@@ -18,7 +18,7 @@ import Reports from './pages/Reports';
 import { Help, Settings } from './pages/Settings';
 import SignIn from './pages/SignIn';
 import VaultPage from './pages/Vault';
-import { ActivityRow, Logo } from './ui';
+import { ActivityRow, Logo, MAINNET_WARNING, NetworkSwitch } from './ui';
 import './dashboard.css';
 
 const queryClient = new QueryClient();
@@ -125,6 +125,7 @@ function Shell({ address, chainId }: { address: `0x${string}`; chainId: number |
             title={title} detailName={detailName} account={account} activity={activity ?? []} onGo={go} onShowTx={setShown}
             onSearch={(s) => { setSearch(s); go('activity'); }}
           />
+          {isMainnet && <div className="banner warn" role="note"><span>{MAINNET_WARNING}</span></div>}
           {!deployed && (
             <div className="banner warn" role="status">
               <span className="grow" style={{ flexBasis: 260 }}><strong style={{ fontWeight: 500 }}>No vault on {networkName} yet.</strong> Everything reads zero, and nothing can be sent until your vault is deployed.</span>
@@ -180,7 +181,7 @@ function TopBar({ title, detailName, account, activity, onGo, onShowTx, onSearch
   title: string; detailName?: string; account: Account; activity: ActivityItem[];
   onGo: (path: string) => void; onShowTx: (item: ActivityItem) => void; onSearch: (query: string) => void;
 }) {
-  const [menu, setMenu] = useState<'notifications' | 'profile' | null>(null);
+  const [menu, setMenu] = useState<'network' | 'notifications' | 'profile' | null>(null);
   const [query, setQuery] = useState('');
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -202,7 +203,12 @@ function TopBar({ title, detailName, account, activity, onGo, onShowTx, onSearch
       <form className="search hide-mobile" style={{ height: 36, width: 'min(300px, 24vw)' }} onSubmit={(e) => { e.preventDefault(); onSearch(query); }}>
         <input className="grow" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search activity, tx…" aria-label="Search" />
       </form>
-      <span className="net hide-mobile"><span className="swatch" style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--amber)' }} />{networkName}</span>
+      <div data-menu="" className="hide-mobile" style={{ position: 'relative' }}>
+        <button type="button" className="net" aria-label={`Network: ${networkName}`} aria-expanded={menu === 'network'} disabled={isLocal} onClick={() => setMenu(menu === 'network' ? null : 'network')}>
+          <span className="swatch" style={{ width: 5, height: 5, borderRadius: '50%', background: isMainnet ? 'var(--green)' : 'var(--amber)' }} />{networkName}{!isLocal && <span aria-hidden="true">▾</span>}
+        </button>
+        {menu === 'network' && <div className="menu" style={{ padding: 12, gap: 8 }}><span className="muted" style={{ fontSize: 12 }}>Network</span><NetworkSwitch /></div>}
+      </div>
       <div data-menu="" style={{ position: 'relative' }}>
         <button type="button" className="round" aria-label="Recent events" aria-expanded={menu === 'notifications'} onClick={() => setMenu(menu === 'notifications' ? null : 'notifications')}>♪</button>
         {menu === 'notifications' && (
