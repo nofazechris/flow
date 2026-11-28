@@ -16,7 +16,7 @@ Reactive Omni Buildathon 2026 · track **Set It and Forget It** · Base Sepolia 
 | Contracts | Many users and repeating payments; 62 local Foundry tests pass, including 2 fuzz tests |
 | Web app | Landing page and dashboard built; checked on a local chain with a stand-in for Reactive |
 | Testnet deployment of this version | Deployed and linked on 28 November 2026 — see [Evidence](#evidence) |
-| Testnet evidence of an automated payment | **Not run yet** on this version; the [first, single-owner version](#first-version-single-owner) made one |
+| Testnet evidence of an automated payment | Ran on 28 November 2026 — see [Evidence](#evidence). Timer-triggered payment not yet observed |
 | Hosted app | [flow-eta-orcin.vercel.app](https://flow-eta-orcin.vercel.app/) |
 | Demo video | Not published yet |
 
@@ -139,7 +139,11 @@ Reactive blocks can also be sent again when the next event arrives.
 
 ### This version
 
-Deployed on 28 November 2026. No automated payment has been run on it yet, so the last rows are open.
+Deployed on 28 November 2026. The first automated payment ran the same day: with 20 USDC deposited and a reserve of
+5 USDC, the owner created and approved a monthly obligation of 2 USDC in one transaction. FlowReactive requested its
+settlement, and the vault paid it through Reactive's callback proxy; the approval and the payment carry the same
+Base Sepolia block time, 10:05:21 UTC. FlowReactive then subscribed to its timer for the next period. The recipient
+in this test was the owner's own wallet. A payment triggered by the timer has **not** been observed yet.
 
 | Item | Chain | Address or transaction hash |
 |---|---|---|
@@ -153,9 +157,11 @@ Deployed on 28 November 2026. No automated payment has been run on it yet, so th
 | Authorise the controller on the vault | Base Sepolia | `0x775b3f1376b01222d68d89f1398e8494e555551e218ca19a91b443536dc4af07` |
 | Fund Reactive execution | Reactive Lasna | `0x9db9cdeaadf0d0c43e8ba5637109bff6da5b07bd243e702feb255695cdfb6547` |
 | Fund callbacks | Base Sepolia | `0xcfe1105315fd7f17d36b0718e37aa9cb6c6e1ffab91d7f890df1e8a3fd22f4d9` |
-| Origin transaction (deposit) | Base Sepolia | Pending |
-| Reactive transaction | Reactive Lasna | Pending |
-| Callback transaction (settlement) | Base Sepolia | Pending |
+| Deposit of 20 USDC | Base Sepolia | [`0x9e8c5d3b7c516fad739467943871e65349ddbd08d64ab145b5aa019da085a693`](https://sepolia.basescan.org/tx/0x9e8c5d3b7c516fad739467943871e65349ddbd08d64ab145b5aa019da085a693) |
+| **Origin transaction** (create and approve) | Base Sepolia | [`0xc6e909ed3d1faa1bf2acbaddb05462157ddee7dd0cf8707c93c3d4c91630f8ff`](https://sepolia.basescan.org/tx/0xc6e909ed3d1faa1bf2acbaddb05462157ddee7dd0cf8707c93c3d4c91630f8ff) |
+| **Reactive transaction** (decides and requests the callback) | Reactive Lasna | `0xd06676ba2a6860e58e74755d32de4b0e483d1012da697048fa704f14797a695e` |
+| **Callback transaction** (vault pays) | Base Sepolia | [`0x8912bae7cea785ab4017762e72acc0d06d566c2f097cc08217cb54bbe1b97911`](https://sepolia.basescan.org/tx/0x8912bae7cea785ab4017762e72acc0d06d566c2f097cc08217cb54bbe1b97911) |
+| Reactive subscribes to its timer after the payment | Reactive Lasna | `0x23ecca40f951e71d21754b0d41d8277c81ff620e5b33914c85b88aa436c0603f` |
 | Timer-triggered repeating payment | Both | Pending |
 
 ### First version (single owner)
