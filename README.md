@@ -16,7 +16,7 @@ Reactive Omni Buildathon 2026 · track **Set It and Forget It** · Base Sepolia 
 | Contracts | Many users and repeating payments; 62 local Foundry tests pass, including 2 fuzz tests |
 | Web app | Landing page and dashboard built; checked on a local chain with a stand-in for Reactive |
 | Testnet deployment of this version | Deployed and linked on 28 November 2026 — see [Evidence](#evidence) |
-| Testnet evidence of an automated payment | Ran on 28 November 2026 — see [Evidence](#evidence). Timer-triggered payment not yet observed |
+| Testnet evidence of an automated payment | Ran on 28 November 2026, set off by a vault event and by Reactive's timer — see [Evidence](#evidence) |
 | Hosted app | [flow-eta-orcin.vercel.app](https://flow-eta-orcin.vercel.app/) |
 | Demo video | Not published yet |
 
@@ -143,7 +143,7 @@ Deployed on 28 November 2026. The first automated payment ran the same day: with
 5 USDC, the owner created and approved a monthly obligation of 2 USDC in one transaction. FlowReactive requested its
 settlement, and the vault paid it through Reactive's callback proxy; the approval and the payment carry the same
 Base Sepolia block time, 10:05:21 UTC. FlowReactive then subscribed to its timer for the next period. The recipient
-in this test was the owner's own wallet. A payment triggered by the timer has **not** been observed yet.
+in these tests was the owner's own wallet.
 
 | Item | Chain | Address or transaction hash |
 |---|---|---|
@@ -162,7 +162,21 @@ in this test was the owner's own wallet. A payment triggered by the timer has **
 | **Reactive transaction** (decides and requests the callback) | Reactive Lasna | `0xd06676ba2a6860e58e74755d32de4b0e483d1012da697048fa704f14797a695e` |
 | **Callback transaction** (vault pays) | Base Sepolia | [`0x8912bae7cea785ab4017762e72acc0d06d566c2f097cc08217cb54bbe1b97911`](https://sepolia.basescan.org/tx/0x8912bae7cea785ab4017762e72acc0d06d566c2f097cc08217cb54bbe1b97911) |
 | Reactive subscribes to its timer after the payment | Reactive Lasna | `0x23ecca40f951e71d21754b0d41d8277c81ff620e5b33914c85b88aa436c0603f` |
-| Timer-triggered repeating payment | Both | Pending |
+
+#### Paid by the timer
+
+The same day, a 0.05 USDC obligation repeating every 5 minutes was created and approved. Its first payment followed
+the approval. The second fell due at 10:35:11 UTC and was paid at 10:36:48 UTC with no transaction from the owner:
+a tick of Reactive's timer made FlowReactive request it, and the vault paid it.
+
+| Item | Chain | Transaction hash |
+|---|---|---|
+| Create and approve the repeating obligation | Base Sepolia | [`0xbdd10a151e9a8383103071012562f8b9b898c58e3fc21a1de558dafb1fb3a04d`](https://sepolia.basescan.org/tx/0xbdd10a151e9a8383103071012562f8b9b898c58e3fc21a1de558dafb1fb3a04d) |
+| First payment (after the approval) | Base Sepolia | [`0x35497e96f608bec73228ad4082bf17f694f6e4aa6f80cef9f8774b4463838c74`](https://sepolia.basescan.org/tx/0x35497e96f608bec73228ad4082bf17f694f6e4aa6f80cef9f8774b4463838c74) |
+| Reactive subscribes to the shorter timer | Reactive Lasna | `0x8a76b63618bf71c57026647ee8231860d1e711e0e226765dd370e3ba76d93b0a` |
+| **Timer tick** (the origin of the second payment) | Reactive Lasna | `0xeadaf7d3352c1be223aee03ce3853390248927f9c32625a680585a521510cb74` |
+| **Reactive transaction** (requests the callback) | Reactive Lasna | `0xa5ba1d7fc9b66da100c2a27ee08343c8dd9c25a48c2e2c4911d61d96255b36d7` |
+| **Callback transaction** (vault pays) | Base Sepolia | [`0x08b2f3e5c079bc584821918ebffffbd9e6e77c9bc4a40322291f412bbe345f3c`](https://sepolia.basescan.org/tx/0x08b2f3e5c079bc584821918ebffffbd9e6e77c9bc4a40322291f412bbe345f3c) |
 
 ### First version (single owner)
 

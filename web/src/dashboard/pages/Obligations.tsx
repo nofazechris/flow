@@ -5,10 +5,42 @@ import { priorityLabel, byExecutionOrder, repeatLabel, type Obligation, type Sta
 import { ActivityIcon, Empty, Pill } from '../ui';
 import { explorerAddress } from '../config';
 
+// "Paid" lists payments rather than obligations: a repeating obligation stays scheduled after it is paid.
 const FILTERS: Record<string, readonly Status[] | null> = {
   All: null, 'Awaiting approval': ['Awaiting approval'], Approved: ['Approved', 'Eligible', 'Executing'],
   Scheduled: ['Scheduled'], Deferred: ['Deferred'], Paid: ['Paid'], Cancelled: ['Cancelled'],
 };
+
+/** Every payment made from this account, newest first unless sorted by amount. */
+function Payments({ query, byAmount, onClear }: { query: string; byAmount: boolean; onClear: () => void }) {
+  const d = useDashboard();
+  const all = d.activity.filter((a) => a.kind === 'payment').map((a) => ({ a, o: d.obligations.find((o) => o.id === a.obligationId) }));
+  const size = (v: bigint | undefined) => (v === undefined ? 0n : v < 0n ? -v : v);
+  const rows = all
+    .filter(({ a, o }) => !query || `${o?.name ?? a.title} ${o?.recipient ?? ''} ${a.tx}`.toLowerCase().includes(query))
+    .sort((x, y) => (byAmount ? Number(size(y.a.amount) - size(x.a.amount)) : 0));
+  if (d.activityError) return <Empty eyebrow="Error" title="We couldn't load your payments.">The RPC endpoint didn&apos;t respond. Your funds are unaffected. Retrying automatically.</Empty>;
+  if (all.length === 0) return <Empty eyebrow="No payments yet" title="Nothing has been paid yet.">Each payment appears here once the vault confirms it on-chain.</Empty>;
+  if (rows.length === 0) return <div className="empty">No payments match this search.<button type="button" className="link" onClick={onClear}>Clear filters</button></div>;
+  return (
+    <>
+      <div className="card" style={{ overflow: 'hidden' }}>
+        <div className="list-row thead cols-obl"><span>Payment</span><span className="opt">Paid to</span><span className="opt2" style={{ textAlign: 'right' }}>Amount</span><span className="opt">Tx</span><span className="opt">Date &amp; time</span><span>Status</span></div>
+        {rows.map(({ a, o }) => (
+          <button key={a.key} type="button" className="list-row cols-obl" onClick={() => d.showTx(a)}>
+            <span className="col g2"><span><strong style={{ fontWeight: 500 }}>{o?.name ?? a.title}</strong> <span className="mono faint" style={{ fontSize: 10.5 }}>#{String(a.obligationId)}{o?.interval ? ` · ↻ ${repeatLabel(o.interval).toLowerCase()}` : ''}</span></span><span className="ellipsis muted" style={{ fontSize: 12 }}>{usd(size(a.amount))} · {dateTime(a.time)}</span></span>
+            <span className="opt mono muted" style={{ fontSize: 12 }}>{o ? short(o.recipient) : '—'}</span>
+            <span className="opt2 mono" style={{ textAlign: 'right' }}>{usd(size(a.amount))}</span>
+            <span className="opt mono green" style={{ fontSize: 12 }}>{short(a.tx)}</span>
+            <span className="opt muted" style={{ fontSize: 12.5 }}>{dateTime(a.time)}</span>
+            <span><Pill status="Paid" /></span>
+          </button>
+        ))}
+      </div>
+      <p className="faint" style={{ fontSize: 12.5 }}>Total paid: <span className="mono">{usd(all.reduce((t, { a }) => t + size(a.amount), 0n))}</span> in {all.length} {all.length === 1 ? 'payment' : 'payments'}. Select one to see its transaction and how Reactive triggered it.</p>
+    </>
+  );
+}
 
 export default function Obligations() {
   const d = useDashboard();
@@ -17,6 +49,7 @@ export default function Obligations() {
   const [sort, setSort] = useState('Priority');
   const sum = (states: Status[]) => d.obligations.filter((o) => states.includes(o.state)).reduce((t, o) => t + o.amount, 0n);
   const count = (list: readonly Status[] | null) => (list ? d.obligations.filter((o) => list.includes(o.state)).length : d.obligations.length);
+  const paymentCount = d.activity.filter((a) => a.kind === 'payment').length;
   const query = search.trim().toLowerCase();
   const rows = d.obligations
     .filter((o) => !FILTERS[filter] || FILTERS[filter]!.includes(o.state))
@@ -36,7 +69,7 @@ export default function Obligations() {
         <div><span className="eyebrow">Awaiting your approval</span><span className="mid">{count(['Awaiting approval'])}</span></div>
       </div>
       <div className="row between wrap g10">
-        <div className="chips">{Object.entries(FILTERS).map(([label, list]) => (<button key={label} type="button" className="chip" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}<span className="mono faint" style={{ fontSize: 11 }}>{count(list)}</span></button>))}</div>
+        <div className="chips">{Object.entries(FILTERS).map(([label, list]) => (<button key={label} type="button" className="chip" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}<span className="mono faint" style={{ fontSize: 11 }}>{label === 'Paid' ? paymentCount : count(list)}</span></button>))}</div>
         <div className="row g8 wrap">
           <label className="search"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or address" aria-label="Search obligations" /></label>
           <label className="search">Sort<select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort obligations"><option value="Priority">Priority</option><option value="Amount">Amount ↓</option><option value="Newest">Newest</option></select></label>
@@ -44,6 +77,8 @@ export default function Obligations() {
       </div>
       {d.obligations.length === 0 ? (
         <Empty eyebrow="No obligations yet" title="Tell FLOW what you owe." actions={<button type="button" className="btn primary" onClick={() => d.open({ kind: 'create' })}>Create obligation</button>}>Add a supplier, contractor or bill. Nothing is paid until you approve it — and never from your reserve.</Empty>
+      ) : filter === 'Paid' ? (
+        <Payments query={query} byAmount={sort === 'Amount'} onClear={() => { setFilter('All'); setSearch(''); }} />
       ) : rows.length === 0 ? (
         <div className="empty">No obligations match this filter.<button type="button" className="link" onClick={() => { setFilter('All'); setSearch(''); }}>Clear filters</button></div>
       ) : (

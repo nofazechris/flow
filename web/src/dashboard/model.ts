@@ -99,7 +99,7 @@ export function deriveObligations(
       queue.set(o.id, {
         state: 'Scheduled',
         reason: `${o.payments ? 'Next payment' : 'First payment'} is due ${dateTime(o.dueAt)}. Reactive's timer requests it then, within about two minutes, if your reserve stays intact.`,
-        note: `due ${dateTime(o.dueAt)}`,
+        note: o.payments ? `paid ${o.payments === 1 ? 'once' : `${o.payments} times`} · next ${dateTime(o.dueAt)}` : `due ${dateTime(o.dueAt)}`,
       });
     } else if (o.amount <= remaining) {
       remaining -= o.amount;
