@@ -15,9 +15,10 @@ Reactive Omni Buildathon 2026 · track **Set It and Forget It** · Base Sepolia 
 |---|---|
 | Contracts | Many users and repeating payments; 62 local Foundry tests pass, including 2 fuzz tests |
 | Web app | Landing page and dashboard built; checked on a local chain with a stand-in for Reactive |
-| Testnet deployment of this version | **Not deployed yet** |
-| Testnet evidence | From the [first, single-owner version](#first-version-single-owner) only |
-| Hosted app and demo video | Not published yet |
+| Testnet deployment of this version | Deployed and linked on 28 November 2026 — see [Evidence](#evidence) |
+| Testnet evidence of an automated payment | **Not run yet** on this version; the [first, single-owner version](#first-version-single-owner) made one |
+| Hosted app | [flow-eta-orcin.vercel.app](https://flow-eta-orcin.vercel.app/) |
+| Demo video | Not published yet |
 
 The local tests replace Reactive Network with a stand-in. They show how the contracts behave together; they are
 **not** proof of Reactive execution.
@@ -138,13 +139,20 @@ Reactive blocks can also be sent again when the next event arrives.
 
 ### This version
 
-Not deployed yet.
+Deployed on 28 November 2026. No automated payment has been run on it yet, so the last rows are open.
 
 | Item | Chain | Address or transaction hash |
 |---|---|---|
-| FlowVault | Base Sepolia | Pending |
-| FlowCallbackController | Base Sepolia | Pending |
-| FlowReactive | Reactive Lasna | Pending |
+| FlowVault | Base Sepolia | [`0xd91fccc39cd2af69485e84ad7faad69b6b178ef8`](https://sepolia.basescan.org/address/0xd91fccc39cd2af69485e84ad7faad69b6b178ef8) |
+| FlowCallbackController | Base Sepolia | [`0x1b18ae9e83b63030a427e0457070b3af56d5873f`](https://sepolia.basescan.org/address/0x1b18ae9e83b63030a427e0457070b3af56d5873f) |
+| FlowReactive | Reactive Lasna | `0xb7d48dccec33299aecc0e78ea862b3334d551c1e` |
+| FlowVault deployment | Base Sepolia | `0x5dbb60ab51400a47ac36f9a59011d2f5771fe6d8c4c1ead1db8bd13eb044093f` |
+| FlowReactive deployment (subscribes to the vault) | Reactive Lasna | `0x3b8bb5fd12fe8c19e9f746b439a0e626fd5311f8aa2712f9168ef3f3755dd604` |
+| FlowCallbackController deployment | Base Sepolia | `0x64a123d64f9d01e0e231eb69c9b28aec0ed55d029751f7007c5c26b7c06f0143` |
+| Link FlowReactive to the controller | Reactive Lasna | `0x1ad11cdda7dc8e7678a994c7cdccebe8b677f7881732dcee5240e71642b6313c` |
+| Authorise the controller on the vault | Base Sepolia | `0x775b3f1376b01222d68d89f1398e8494e555551e218ca19a91b443536dc4af07` |
+| Fund Reactive execution | Reactive Lasna | `0x9db9cdeaadf0d0c43e8ba5637109bff6da5b07bd243e702feb255695cdfb6547` |
+| Fund callbacks | Base Sepolia | `0xcfe1105315fd7f17d36b0718e37aa9cb6c6e1ffab91d7f890df1e8a3fd22f4d9` |
 | Origin transaction (deposit) | Base Sepolia | Pending |
 | Reactive transaction | Reactive Lasna | Pending |
 | Callback transaction (settlement) | Base Sepolia | Pending |
@@ -194,8 +202,8 @@ npm run dev
 ```
 
 Open http://localhost:5180. The landing page is at `/` and the dashboard at `/app`, which first asks you to
-connect a browser wallet such as MetaMask, Phantom or Rabby. Until contract addresses are configured, you can
-open every dashboard page, but a banner says no vault is deployed, figures read zero and nothing can be sent.
+connect a browser wallet such as MetaMask, Phantom or Rabby. It uses the testnet deployment listed under
+[Evidence](#evidence); no settings are needed.
 
 ### Try the dashboard on a local chain
 
@@ -304,9 +312,10 @@ Sources: [Reactive documentation](https://dev.reactive.network) and
 The app is a static site. On [Vercel](https://vercel.com), import the repository and set **Root Directory** to
 `web`; `web/vercel.json` already routes `/app` and every path under it. No secrets are needed.
 
-The deploy script writes the public contract addresses to `web/.env.production`. Commit that file, and the next
-build uses them. On another host, run `npm run build`, serve `web/dist`, and send `/app` and the paths under it
-to `index.html`.
+The public contract addresses of the current testnet deployment are in
+[`web/src/dashboard/config.ts`](web/src/dashboard/config.ts), so a build needs no environment variables. After
+deploying your own contracts, change them there. There is no backend or API: the app reads both chains directly.
+On another host, run `npm run build`, serve `web/dist`, and send `/app` and the paths under it to `index.html`.
 
 ## Project layout
 

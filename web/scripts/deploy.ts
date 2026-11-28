@@ -249,8 +249,8 @@ async function run(): Promise<void> {
     `VITE_VAULT_DEPLOY_BLOCK=${v.block}`, `VITE_REACTIVE_DEPLOY_BLOCK=${r.block}`, '',
   ].join('\n');
   const webDir = resolve(env.WEB_ENV_DIR || join(root, 'web'));
-  // `.env.production` is committed, so a hosted build (Vercel) picks up the addresses from the repository.
-  for (const file of ['.env.testnet.local', '.env.production']) writeFileSync(join(webDir, file), webEnv);
+  // Local files only (Git ignores them). The hosted build uses the addresses in web/src/dashboard/config.ts.
+  for (const file of ['.env.testnet.local', '.env.production.local']) writeFileSync(join(webDir, file), webEnv);
 
   console.log(`\n✓ FLOW is deployed.\n  Progress and transaction hashes: ${stateFile}\n  Dashboard on testnet: npm run dev:testnet`);
 }

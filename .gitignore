@@ -3,8 +3,6 @@ dist/
 .env
 .env.*
 !.env.example
-# public contract addresses for the hosted app
-!web/.env.production
 out/
 cache/
 broadcast/
