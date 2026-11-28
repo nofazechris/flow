@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "chain": "node scripts/local-chain.ts",
     "deploy": "node scripts/deploy.ts",
+    "mainnet": "node scripts/mainnet.ts",
     "dev:testnet": "vite --mode testnet",
     "dev:local": "vite --mode localchain"
   },
