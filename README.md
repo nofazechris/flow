@@ -21,7 +21,7 @@ Reactive Omni Buildathon 2026 · track **Set It and Forget It** · Base and Reac
 | Testnet deployment of this version | Deployed and linked on 28 November 2026 — see [Evidence](#evidence) |
 | Testnet evidence of an automated payment | Ran on 28 November 2026, set off by a vault event and by Reactive's timer — see [Evidence](#evidence) |
 | Hosted app | [flow-eta-orcin.vercel.app](https://flow-eta-orcin.vercel.app/) |
-| Demo video | Not published yet |
+| Demo video | [Watch on YouTube](https://www.youtube.com/watch?v=Aibrm35rAGk) (under 3 minutes). Its app footage was recorded on a local test chain; the mainnet proof is under [Evidence](#evidence) |
 
 The local tests replace Reactive Network with a stand-in. They show how the contracts behave together; they are
 **not** proof of Reactive execution.
