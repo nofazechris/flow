@@ -11,7 +11,7 @@ function ScenesImpl() {
             <div style={{ width: "5px", height: "5px", borderRadius: "50%", background: "#27D98A", boxShadow: "0 0 16px 5px rgba(39,217,138,.55),0 0 90px 34px rgba(8,127,84,.22)" }}></div>
           </div>
           <div data-fallback="" style={{ position: "absolute", inset: "0", display: "none", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-            <img src="/assets/flow-engine-hero.png" alt="" style={{ width: "min(70vw,70vh)", height: "auto", opacity: ".9" }} />
+            <img src="/assets/flow-engine-hero.png" alt="" loading="lazy" style={{ width: "min(70vw,70vh)", height: "auto", opacity: ".9", mixBlendMode: "screen" }} />
           </div>
           <div style={{ position: "absolute", inset: "0", pointerEvents: "none", background: "radial-gradient(130% 95% at 55% 45%, rgba(5,7,6,0) 52%, rgba(5,7,6,.82) 100%)" }}></div>
           <div data-labels="" style={{ position: "absolute", inset: "0", pointerEvents: "none", fontFamily: "'Geist Mono',ui-monospace,monospace" }}>

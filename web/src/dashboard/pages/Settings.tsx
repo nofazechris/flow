@@ -1,9 +1,9 @@
 import { formatEther } from 'viem';
-import { contracts, isLocal, networkName, rpcUrl } from '../config';
+import { contracts, isLocal, isMainnet, networkName, rpcUrl } from '../config';
 import { useDashboard } from '../context';
 import { useWalletEth } from '../data';
 import { usd } from '../format';
-import { NetworkSwitch } from '../ui';
+import { NetworkSwitch, TestFundLinks } from '../ui';
 
 const ethText = (wei: bigint) => {
   const [whole, fraction = ''] = formatEther(wei).split('.');
@@ -52,6 +52,13 @@ export function Help() {
   return (
     <section className="col g20">
       <h2 className="title">Help &amp; support</h2>
+      {!isMainnet && !isLocal && (
+        <div className="card col g10" style={{ maxWidth: 760, padding: '16px 20px' }}>
+          <strong style={{ fontWeight: 500 }}>How do I get test funds?</strong>
+          <span className="muted" style={{ lineHeight: 1.55 }}>Everything on this network is free. Get test ETH to pay network fees and test USDC to deposit, choosing Base Sepolia on each page.</span>
+          <TestFundLinks />
+        </div>
+      )}
       <div className="card" style={{ maxWidth: 760 }}>
         {faq.map(([q, a], i) => (<div key={q} className="col g6" style={{ padding: '16px 20px', borderTop: i ? '1px solid var(--line)' : 0 }}><strong style={{ fontWeight: 500 }}>{q}</strong><span className="muted" style={{ lineHeight: 1.55 }}>{a}</span></div>))}
       </div>

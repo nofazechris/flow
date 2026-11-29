@@ -72,7 +72,7 @@ export default function SignIn({ restoring }: { restoring: boolean }) {
           <h1 className="title" style={{ margin: 0 }}>Connect your wallet</h1>
           <p className="muted" style={{ lineHeight: 1.55 }}>You sign every transaction yourself. FLOW never holds your keys.</p>
           {!isLocal && <NetworkSwitch />}
-          {isMainnet && <div className="note warn">{MAINNET_WARNING}</div>}
+          {isMainnet && <div className="note warn">{MAINNET_WARNING} To try FLOW for free, choose Testnet.</div>}
           {looking || restoring ? (
             <p className="muted" role="status">Looking for your wallet…</p>
           ) : wallets.length === 0 ? (

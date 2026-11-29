@@ -6,7 +6,7 @@ import { disconnect, switchChain } from 'wagmi/actions';
 import { wagmiConfig } from './chain';
 import { chain, contracts, isLocal, isMainnet, networkName } from './config';
 import { DashboardContext, type Dashboard, type ModalKind } from './context';
-import { useActivity, useReactive, useVault, useWalletUsdc } from './data';
+import { useActivity, useReactive, useVault, useWalletEth, useWalletUsdc } from './data';
 import { short } from './format';
 import { ModalHost } from './modals';
 import { deriveObligations, NO_VAULT, type Activity as ActivityItem } from './model';
@@ -18,7 +18,7 @@ import Reports from './pages/Reports';
 import { Help, Settings } from './pages/Settings';
 import SignIn from './pages/SignIn';
 import VaultPage from './pages/Vault';
-import { ActivityRow, Logo, MAINNET_WARNING, NetworkSwitch } from './ui';
+import { ActivityRow, Logo, MAINNET_WARNING, NetworkSwitch, TestFundLinks } from './ui';
 import './dashboard.css';
 
 const queryClient = new QueryClient();
@@ -69,6 +69,7 @@ function Shell({ address, chainId }: { address: `0x${string}`; chainId: number |
   const activityQuery = useActivity(address);
   const reactiveQuery = useReactive(address);
   const walletUsdc = useWalletUsdc(address).data;
+  const walletEth = useWalletEth(address).data;
   const [route, go] = useRoute();
   const [modal, setModal] = useState<ModalKind | null>(null);
   const [shown, setShown] = useState<ActivityItem | null>(null);
@@ -91,6 +92,8 @@ function Shell({ address, chainId }: { address: `0x${string}`; chainId: number |
   const title = [...NAV, ...NAV2].find(([p]) => p === section)?.[1] ?? 'Overview';
   const account: Account = { address, disconnect: leave };
   const wrongNetwork = chainId !== chain.id;
+  // On the testnet, say where the free funds come from while the wallet lacks either kind.
+  const needsTestFunds = !isMainnet && !isLocal && deployed && (walletEth === 0n || walletUsdc === 0n);
 
   const value: Dashboard | null = vault ? {
     deployed, vault, obligations, activity: activity ?? [], activityError: activityQuery.isError && !activity, reactive, account: address,
@@ -129,8 +132,13 @@ function Shell({ address, chainId }: { address: `0x${string}`; chainId: number |
           {!deployed && (
             <div className="banner warn" role="status">
               <span className="grow" style={{ flexBasis: 260 }}><strong style={{ fontWeight: 500 }}>No vault on {networkName} yet.</strong> Everything reads zero, and nothing can be sent until your vault is deployed.</span>
-              <a className="btn sm" href="https://docs.base.org/chain/network-faucets" target="_blank" rel="noreferrer">Get test ETH ↗</a>
-              <a className="btn sm" href="https://faucet.circle.com" target="_blank" rel="noreferrer">Get test USDC ↗</a>
+              <TestFundLinks />
+            </div>
+          )}
+          {needsTestFunds && (
+            <div className="banner warn" role="status">
+              <span className="grow" style={{ flexBasis: 260 }}>To try FLOW here, your wallet needs free test ETH for network fees and test USDC to deposit.</span>
+              <TestFundLinks />
             </div>
           )}
           {vault?.paused && <div className="banner warn" role="status"><span className="grow"><strong style={{ fontWeight: 500 }}>Automation paused.</strong> FLOW will not evaluate or execute obligations. Deposits and withdrawals still work.</span><button type="button" className="btn sm" onClick={() => setModal({ kind: 'pause' })}>Resume</button></div>}

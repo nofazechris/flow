@@ -332,10 +332,29 @@ export async function load3D(host: HTMLElement, st: FilmState, bloomStrength: nu
     return textBox.rect;
   };
 
+  // Tight box around the words of the intelligence scene (its section is much wider than the text in it).
+  let words: { rect: { top: number; right: number; bottom: number } | null; at: number } = { rect: null, at: -1e9 };
+  const wordsRect = () => {
+    const now = performance.now();
+    if (now - words.at > 500) {
+      const range = document.createRange();
+      const boxes = [...(host.closest('[data-stage]')?.querySelectorAll('[data-screen-label="04 Intelligence"] [data-line]') ?? [])].map((line) => {
+        range.selectNodeContents(line);
+        return range.getBoundingClientRect();
+      });
+      words = {
+        at: now,
+        rect: boxes.length ? { top: Math.min(...boxes.map((b) => b.top)), right: Math.max(...boxes.map((b) => b.right)), bottom: Math.max(...boxes.map((b) => b.bottom)) } : null,
+      };
+    }
+    return words.rect;
+  };
+
   let W = innerWidth;
   let H = innerHeight;
   function resize() {
     textBox.at = -1e9;
+    words.at = -1e9;
     W = innerWidth;
     H = innerHeight;
     camera.aspect = W / H;
@@ -510,6 +529,7 @@ export async function load3D(host: HTMLElement, st: FilmState, bloomStrength: nu
     composer.render();
 
     // projected labels
+    let protectBox: { left: number; right: number; top: number; bottom: number } | null = null;
     for (const L of labels) {
       let a = win(p, L.a0, L.a1, 0.012);
       const fn = anchors[L.name];
@@ -538,6 +558,24 @@ export async function load3D(host: HTMLElement, st: FilmState, bloomStrength: nu
           if (bottom > r.top - 8 && top < r.bottom + 8 && px - w / 2 < r.right + 12) {
             if (r.right + 12 + w <= W - 8) px = r.right + 12 + w / 2;
             else py = Math.max(L.minY, r.top - 8 + 30);
+          }
+        }
+      }
+      // The labels naming the engine's three parts: keep them on screen (clear of a scrollbar), lift "protect" above
+      // the scene's words, and keep "use" off "protect". The offsets match how each label is anchored in the markup;
+      // the markup lists "protect" before "use".
+      if (L.name === 'owe' || L.name === 'protect' || L.name === 'use') {
+        const box = L.el.firstElementChild as HTMLElement | null;
+        if (box) {
+          const w = box.offsetWidth, h = box.offsetHeight;
+          const before = L.name === 'owe' ? w / 2 : L.name === 'protect' ? 0.3 * w : 0;
+          px = Math.max(8 + before, Math.min(px, document.documentElement.clientWidth - 8 - (w - before)));
+          if (L.name === 'protect') {
+            const r = wordsRect();
+            if (r && py < r.bottom + 8 && py + h > r.top - 8 && px - before < r.right + 12) py = Math.max(L.minY, r.top - 12 - h);
+            protectBox = { left: px - before, right: px - before + w, top: py, bottom: py + h };
+          } else if (L.name === 'use' && protectBox && px < protectBox.right && px + w > protectBox.left && py - h / 2 < protectBox.bottom && py + h / 2 > protectBox.top) {
+            py = protectBox.top - 10 - h / 2;
           }
         }
       }

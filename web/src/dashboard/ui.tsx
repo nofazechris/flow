@@ -28,7 +28,15 @@ export const NetworkSwitch = () => (
   </div>
 );
 
-export const PageHead =({ title, sub, children }: { title: string; sub: ReactNode; children?: ReactNode }) => (
+/** Where the testnet's free money comes from: ETH pays the fees, USDC is what the vault holds. */
+export const TestFundLinks = () => (
+  <span className="row g8 wrap">
+    <a className="btn sm" href="https://docs.base.org/get-started/get-funds" target="_blank" rel="noreferrer">Get test ETH ↗</a>
+    <a className="btn sm" href="https://faucet.circle.com" target="_blank" rel="noreferrer">Get test USDC ↗</a>
+  </span>
+);
+
+export const PageHead = ({ title, sub, children }: { title: string; sub: ReactNode; children?: ReactNode }) => (
   <div className="head">
     <div className="col g6">
       <h2 className="title">{title}</h2>

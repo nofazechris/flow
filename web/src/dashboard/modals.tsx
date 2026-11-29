@@ -2,11 +2,11 @@
 import { useState, type FormEvent } from 'react';
 import { getAddress, isAddress } from 'viem';
 import { useTx, vaultActions } from './actions';
-import { contracts, isMainnet, networkName } from './config';
+import { contracts, isLocal, isMainnet, networkName } from './config';
 import { useDashboard, type ModalKind } from './context';
 import { byteLength, dateTime, parseUsd, plainAmount, short, usd } from './format';
 import { available, deriveObligations, priorityValue, repeatLabel, REPEATS, type Priority } from './model';
-import { Modal, Pill, TxProgress } from './ui';
+import { Modal, Pill, TestFundLinks, TxProgress } from './ui';
 
 // A bill repeating every few minutes would use up the shared mainnet automation deposit, so it is offered only
 // for testing.
@@ -39,6 +39,7 @@ function DepositModal({ onClose }: { onClose: () => void }) {
           </div>
           <label className="input money"><span className="muted">$</span><input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Deposit amount" /><span className="faint" style={{ fontSize: 12 }}>USDC</span></label>
           {error && <span className="error">{error}</span>}
+          {!isMainnet && !isLocal && <div className="row between wrap g8"><span className="muted" style={{ fontSize: 13 }}>Need test funds?</span><TestFundLinks /></div>}
           <div className="box">
             <div><span className="muted">Supported asset</span><span>USDC · {networkName}</span></div>
             <div><span className="muted">New balance</span><span className="mono">{usd(after)}</span></div>

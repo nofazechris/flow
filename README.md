@@ -2,6 +2,8 @@
 
 **Your money has a job. Make sure it gets done.**
 
+[![CI](https://github.com/nofazechris/flow/actions/workflows/ci.yml/badge.svg)](https://github.com/nofazechris/flow/actions/workflows/ci.yml)
+
 FLOW is a shared USDC vault where each wallet keeps its own account. You set a protected reserve and approve what
 you owe, once or repeating. FLOW then pays by itself, in priority order, as soon as a payment is due and the money
 allows. [Reactive Network](https://reactive.network) watches the vault, keeps time and requests each payment
